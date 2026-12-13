@@ -6,12 +6,11 @@ import type {
   DossierRow,
   EligibilityRow,
   FundingProofRow,
-  PhaseOutcome,
   PhaseResultRow,
   ProfileRow,
   QuizPhaseRow,
-  QuizQuestion,
 } from './database.types'
+import { getPublicQuizQuestions, gradeLocalQuiz } from './quizBank'
 
 const STORAGE_KEY = 'innova-fund-mock-db-v1'
 
@@ -20,11 +19,6 @@ interface MockUserRecord {
   email: string
   password: string
   profile: ProfileRow
-}
-
-interface MockQuizQuestionRecord extends QuizQuestion {
-  phase: number
-  answer_index: number
 }
 
 interface MockDb {
@@ -44,135 +38,6 @@ const QUIZ_PHASES: QuizPhaseRow[] = [
     title: 'Évaluation unique — 10 questions',
     theme: 'Fondamentaux du projet, gestion financière, suivi mensuel et conformité',
     day: 'Étape unique',
-  },
-]
-
-const QUIZ_QUESTIONS: MockQuizQuestionRecord[] = [
-  {
-    phase: 1,
-    question_id: 'q1',
-    ordinal: 1,
-    statement: 'Quel élément doit figurer en priorité dans le résumé exécutif de votre projet ?',
-    options: [
-      'Le problème traité, la solution proposée et l’impact mesurable',
-      'La liste exhaustive des congés de l’équipe fondatrice',
-      'Des données financières sans lien avec le projet',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q2',
-    ordinal: 2,
-    statement: 'Quelles sont les conditions d’âge et de résidence requises pour bénéficier du financement ?',
-    options: [
-      'Être majeur et résider dans l’espace de l’Union européenne (UE)',
-      'Avoir au moins 30 ans et résider hors UE',
-      'Aucune condition d’âge ni de résidence',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q3',
-    ordinal: 3,
-    statement: 'À quelle fréquence devez-vous transmettre un compte rendu d’avancement une fois financé ?',
-    options: [
-      'Chaque mois',
-      'Une fois tous les cinq ans',
-      'Aucun compte rendu n’est demandé',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q4',
-    ordinal: 4,
-    statement: 'Quel engagement solidaire s’applique après les 2 premières années suivant le financement ?',
-    options: [
-      'Commencer à verser 15 % à nos organisations sociales partenaires',
-      'Rembourser 100 % du capital dès le premier mois',
-      'Aucun engagement social après le versement',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q5',
-    ordinal: 5,
-    statement: 'Quel est le montant des frais de dépôt requis pour finaliser le dossier de financement ?',
-    options: ['120 €', '1 200 €', '0 € sans justificatif'],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q6',
-    ordinal: 6,
-    statement: 'Comment mesure-t-on l’adéquation entre un projet d’impact et son marché ?',
-    options: [
-      'Uniquement par l’intuition des fondateurs',
-      'Par des retours utilisateurs et des besoins terrain vérifiés',
-      'Par le nombre de pages du dossier',
-    ],
-    answer_index: 1,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q7',
-    ordinal: 7,
-    statement: 'Pourquoi séparer la trésorerie du projet de vos comptes personnels ?',
-    options: [
-      'Pour garantir la traçabilité des dépenses et la fiabilité du compte rendu mensuel',
-      'Pour multiplier les frais bancaires',
-      'Ce n’est pas utile en gestion de projet',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q8',
-    ordinal: 8,
-    statement: 'Quel document justifie chaque dépense réalisée avec la subvention ?',
-    options: [
-      'Une facture ou pièce comptable probante',
-      'Une estimation orale',
-      'Un brouillon interne non daté',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q9',
-    ordinal: 9,
-    statement: 'Que signifie une subvention non remboursable sous conditions ?',
-    options: [
-      'Les fonds ne sont pas remboursés si les engagements du programme sont respectés',
-      'Un prêt bancaire classique à taux fixe',
-      'Une avance à restituer sous 30 jours',
-    ],
-    answer_index: 0,
-    seconds: 0,
-  },
-  {
-    phase: 1,
-    question_id: 'q10',
-    ordinal: 10,
-    statement: 'Comment recevez-vous la notification récapitulative de vos conditions après cette évaluation ?',
-    options: [
-      'Par e-mail directement après la validation de vos 10 réponses',
-      'Par courrier postal sous 6 mois',
-      'Aucune notification n’est envoyée',
-    ],
-    answer_index: 0,
-    seconds: 0,
   },
 ]
 
@@ -256,7 +121,14 @@ function loadDb(): MockDb {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      return JSON.parse(raw) as MockDb
+      const parsed = JSON.parse(raw) as MockDb
+      // Normaliser les anciens dossiers issus de l'ancien mode multi-phases
+      parsed.dossiers = (parsed.dossiers ?? []).map((d) =>
+        d.status === 'awaiting_next_phase'
+          ? { ...d, status: 'approved', current_phase: 1, unlock_at: null }
+          : { ...d, current_phase: 1, unlock_at: null },
+      )
+      return parsed
     }
   } catch {
     // Ignore storage errors and fall back to fresh seed
@@ -647,42 +519,23 @@ export function createMockSupabase(): SupabaseClient<Database> {
       }
 
       if (fn === 'get_phase_questions') {
-        const phase = Number(args.p_phase ?? 1)
-        const questions: QuizQuestion[] = QUIZ_QUESTIONS.filter((q) => q.phase === phase)
-          .sort((a, b) => a.ordinal - b.ordinal)
-          .map(({ question_id, ordinal, statement, options, seconds }) => ({
-            question_id,
-            ordinal,
-            statement,
-            options,
-            seconds,
-          }))
-        return { data: questions, error: null }
+        return { data: getPublicQuizQuestions(), error: null }
       }
 
       if (fn === 'submit_phase_answers') {
         const dossier = db.dossiers.find((d) => d.owner_id === user.id)
         if (!dossier) return { data: null, error: { message: 'Aucun dossier pour ce compte' } }
-        const phase = Number(args.p_phase ?? 1)
         const answers = Array.isArray(args.p_answers) ? (args.p_answers as number[]) : []
-        const bank = QUIZ_QUESTIONS.filter((q) => q.phase === phase).sort(
-          (a, b) => a.ordinal - b.ordinal,
-        )
-        let score = 0
-        bank.forEach((q, idx) => {
-          if (answers[idx] === q.answer_index) score += 1
-        })
-        const total = bank.length
-        const passed = total > 0 && (score / total) * 100 >= 60
+        const outcome = gradeLocalQuiz(answers)
 
-        if (passed) {
+        if (outcome.passed) {
           db.phase_results = db.phase_results.filter((r) => r.dossier_id !== dossier.id)
           db.phase_results.push({
             id: crypto.randomUUID(),
             dossier_id: dossier.id,
             phase: 1,
-            score,
-            total,
+            score: outcome.score,
+            total: outcome.total,
             completed_at: now,
           })
           dossier.status = 'evaluated'
@@ -692,13 +545,6 @@ export function createMockSupabase(): SupabaseClient<Database> {
           saveDb(db)
         }
 
-        const outcome: PhaseOutcome = {
-          passed,
-          score,
-          total,
-          phase: 1,
-          unlock_at: null,
-        }
         return { data: outcome, error: null }
       }
 

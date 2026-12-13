@@ -237,7 +237,7 @@ export function Evaluation() {
     if (!dossier) return
     setSubmitting(true)
     try {
-      const outcome = await gradePhase(1, answers)
+      const outcome = await gradePhase(1, answers, dossier.id)
       const recipientEmail = user?.email ?? 'candidat@innova-fund.org'
       const recipientName = user ? `${user.firstName} ${user.lastName}`.trim() : 'Porteur de projet'
 

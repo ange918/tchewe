@@ -34,8 +34,15 @@ export function QuizRunner({
   const total = questions.length
   const selected = answers[index] ?? -1
   const answeredCount = useMemo(() => answers.filter((a) => a >= 0).length, [answers])
-  const progress = useMemo(() => ((index + 1) / total) * 100, [index, total])
-  const isLast = index === total - 1
+  const progress = useMemo(
+    () => (total > 0 ? ((index + 1) / total) * 100 : 0),
+    [index, total],
+  )
+  const isLast = total > 0 && index === total - 1
+
+  if (!question) {
+    return null
+  }
 
   function selectOption(optionIndex: number) {
     setAnswers((current) => {

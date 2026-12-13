@@ -4,41 +4,44 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
+  MailIcon,
   ResetIcon,
-  TimerIcon,
 } from '../../components/ui/icons'
 import { Badge } from '../../components/ui/Badge'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card, CardBody, CardHeader } from '../../components/ui/Card'
 import { QuizRunner } from '../../components/dashboard/QuizRunner'
-import { PhaseGate } from '../../components/dashboard/PhaseGate'
 import { EligibilityGate } from '../../components/dashboard/EligibilityGate'
-import { toast } from '../../lib/toast'
-import { formatDate, formatDateTime } from '../../lib/utils'
-import { supabase } from '../../lib/supabase'
+import { NotificationEmailCard } from '../../components/dashboard/NotificationEmailCard'
 import {
+  dispatchFundingConditionsEmail,
+  getSentConditionsEmail,
+  type NotificationEmail,
+} from '../../lib/notifications'
+import { toast } from '../../lib/toast'
+import { formatDate } from '../../lib/utils'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../store/auth'
+import {
+  DEPOSIT_FEE_EUR,
   fetchPhaseQuestions,
   gradePhase,
   useApplication,
-  type PhaseNumber,
 } from '../../store/application'
 import type { PhaseOutcome, QuizPhaseRow, QuizQuestion } from '../../lib/database.types'
 
 const PASS_THRESHOLD = 60
-const TOTAL_PHASES = 3
 
 type Screen =
   | { kind: 'intro' }
   | { kind: 'running'; questions: QuizQuestion[] }
-  | { kind: 'result'; outcome: PhaseOutcome }
+  | { kind: 'result'; outcome: PhaseOutcome; email: NotificationEmail | null }
 
 function PhaseIntro({
-  phase,
   definition,
   onStart,
   starting,
 }: {
-  phase: PhaseNumber
   definition: QuizPhaseRow | null
   onStart: () => void
   starting: boolean
@@ -46,22 +49,23 @@ function PhaseIntro({
   return (
     <Card>
       <CardHeader
-        title={definition?.title ?? `Phase ${phase}`}
-        description={definition?.theme}
-        action={definition ? <Badge tone="brand">{definition.day}</Badge> : null}
+        title={definition?.title ?? 'Évaluation unique — 10 questions'}
+        description={
+          definition?.theme ??
+          'Fondamentaux du projet, gestion financière, suivi mensuel et conformité'
+        }
+        action={<Badge tone="matcha">Étape unique</Badge>}
       />
       <CardBody className="space-y-6">
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
-            { label: 'Questions', value: 10 },
-            { label: 'Durée totale', value: '≈ 2 min' },
+            { label: 'Questions', value: '10' },
+            { label: 'Chronomètre', value: 'Aucun (libre)' },
             { label: 'Seuil de réussite', value: `${PASS_THRESHOLD} %` },
           ].map((item) => (
-            <div key={item.label} className="rounded-xl bg-ink-50 p-4">
-              <dt className="text-xs font-bold tracking-[0.08em] text-ink-400 uppercase">
-                {item.label}
-              </dt>
-              <dd className="mt-1 text-lg font-extrabold tracking-[-0.02em] text-ink-900">
+            <div key={item.label} className="rounded-2xl bg-ink-50 p-4">
+              <dt className="text-xs font-bold text-ink-500">{item.label}</dt>
+              <dd className="mt-1 text-lg font-extrabold tracking-[-0.02em] text-ink-900 tabular-nums">
                 {item.value}
               </dd>
             </div>
@@ -70,18 +74,20 @@ function PhaseIntro({
 
         <ul className="space-y-2 text-sm leading-relaxed text-ink-600">
           <li className="flex gap-2.5">
-            <TimerIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-            Chaque question est chronométrée de 5 à 10 secondes. Le passage à la suivante est
-            automatique à la fin du temps imparti.
+            <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+            Les 10 questions sont réunies en une seule étape, sans limite de temps : vous avancez et
+            relisez vos réponses à votre rythme.
           </li>
           <li className="flex gap-2.5">
-            <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
-            La session se déroule d’une traite : ne quittez pas la page avant la dernière question.
+            <MailIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+            Dès vos réponses validées, vous recevez un courriel récapitulant les conditions
+            d’obtention du financement (majorité, résidence UE, compte rendu mensuel, 15 % après
+            2 ans aux organisations sociales, frais de dépôt de {DEPOSIT_FEE_EUR} €).
           </li>
         </ul>
 
-        <Button size="lg" onClick={onStart} loading={starting}>
-          Démarrer la phase {phase}
+        <Button size="lg" variant="matcha" onClick={onStart} loading={starting}>
+          Démarrer l’évaluation (10 questions)
           <ArrowRightIcon className="h-4 w-4" aria-hidden />
         </Button>
       </CardBody>
@@ -91,88 +97,71 @@ function PhaseIntro({
 
 function PhaseResult({
   outcome,
+  email,
   onRetry,
-  onContinue,
 }: {
   outcome: PhaseOutcome
+  email: NotificationEmail | null
   onRetry: () => void
-  onContinue: () => void
 }) {
   const percentage = Math.round((outcome.score / outcome.total) * 100)
-  const isLast = outcome.phase >= TOTAL_PHASES
 
   return (
-    <Card className={outcome.passed ? 'border-emerald-200' : 'border-amber-200'}>
-      <CardBody className="space-y-6 text-center sm:py-10">
-        <span
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
-            outcome.passed ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'
-          }`}
-        >
-          {outcome.passed ? (
-            <CheckCircleIcon className="h-7 w-7" aria-hidden />
-          ) : (
-            <AlertIcon className="h-7 w-7" aria-hidden />
+    <div className="space-y-6">
+      <Card className={outcome.passed ? 'border-emerald-200' : 'border-amber-200'}>
+        <CardBody className="space-y-6 text-center sm:py-10">
+          <span
+            className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
+              outcome.passed ? 'bg-matcha-300 text-ink-900' : 'bg-amber-50 text-amber-600'
+            }`}
+          >
+            {outcome.passed ? (
+              <CheckCircleIcon className="h-7 w-7" aria-hidden />
+            ) : (
+              <AlertIcon className="h-7 w-7" aria-hidden />
+            )}
+          </span>
+
+          <div>
+            <h2 className="text-2xl text-ink-900 sm:text-3xl">
+              {outcome.passed ? 'Évaluation validée' : 'Score insuffisant'}
+            </h2>
+            <p className="mt-2 text-ink-600">
+              {outcome.score} bonne(s) réponse(s) sur {outcome.total} — {percentage} %
+              {outcome.passed ? '' : `, le seuil de réussite est fixé à ${PASS_THRESHOLD} %.`}
+            </p>
+          </div>
+
+          {outcome.passed && (
+            <div className="mx-auto max-w-lg rounded-2xl bg-brand-100/70 p-5 text-left">
+              <p className="flex items-center gap-2 text-sm font-extrabold text-ink-900">
+                <MailIcon className="h-4 w-4 text-brand-700" aria-hidden />
+                Courriel de conditions envoyé
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-800">
+                Les 10 questions sont validées. Un courriel vient de vous être transmis avec les
+                cinq conditions requises pour recevoir votre financement, dont les frais de dépôt de{' '}
+                <strong className="font-extrabold">{DEPOSIT_FEE_EUR} €</strong>.
+              </p>
+            </div>
           )}
-        </span>
 
-        <div>
-          <h2 className="text-2xl text-ink-900 sm:text-3xl">
-            {outcome.passed ? `Phase ${outcome.phase} validée` : 'Score insuffisant'}
-          </h2>
-          <p className="mt-2 text-ink-600">
-            {outcome.score} bonne(s) réponse(s) sur {outcome.total} — {percentage} %
-            {outcome.passed ? '' : `, le seuil de réussite est fixé à ${PASS_THRESHOLD} %.`}
-          </p>
-        </div>
+          {outcome.passed ? (
+            <ButtonLink to="/dashboard/funding" size="lg" variant="matcha">
+              Passer aux frais de dépôt ({DEPOSIT_FEE_EUR} €)
+              <ArrowRightIcon className="h-4 w-4" aria-hidden />
+            </ButtonLink>
+          ) : (
+            <Button size="lg" variant="secondary" onClick={onRetry}>
+              <ResetIcon className="h-4 w-4" aria-hidden />
+              Reprendre le questionnaire
+            </Button>
+          )}
+        </CardBody>
+      </Card>
 
-        {outcome.passed && !isLast && (
-          <div className="mx-auto max-w-lg rounded-2xl bg-brand-50 p-5 text-left ring-1 ring-brand-100">
-            <p className="flex items-center gap-2 text-sm font-extrabold text-brand-700">
-              <ClockIcon className="h-4 w-4" aria-hidden />
-              Revenez dans 48 heures
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-ink-600">
-              La phase {outcome.phase + 1} s’ouvrira
-              {outcome.unlock_at ? (
-                <>
-                  {' '}
-                  le{' '}
-                  <strong className="font-bold text-ink-900">
-                    {formatDateTime(outcome.unlock_at)}
-                  </strong>
-                </>
-              ) : (
-                ' dans 48 heures'
-              )}
-              . Le compte à rebours reste affiché dans votre espace.
-            </p>
-          </div>
-        )}
-
-        {outcome.passed && isLast && (
-          <div className="mx-auto max-w-lg rounded-2xl bg-emerald-50 p-5 text-left ring-1 ring-emerald-100">
-            <p className="text-sm font-extrabold text-emerald-700">Évaluation terminée</p>
-            <p className="mt-2 text-sm leading-relaxed text-ink-600">
-              Les trois sessions sont validées. Prochaine étape : déposer 30 % sur un compte ouvert
-              à votre nom, puis transmettre la preuve. Cet argent ne nous est pas versé.
-            </p>
-          </div>
-        )}
-
-        {outcome.passed ? (
-          <Button size="lg" onClick={onContinue}>
-            {isLast ? 'Faire mon dépôt' : 'Voir le compte à rebours'}
-            <ArrowRightIcon className="h-4 w-4" aria-hidden />
-          </Button>
-        ) : (
-          <Button size="lg" variant="secondary" onClick={onRetry}>
-            <ResetIcon className="h-4 w-4" aria-hidden />
-            Repasser la session
-          </Button>
-        )}
-      </CardBody>
-    </Card>
+      {email && <NotificationEmailCard email={email} showFundingLink />}
+    </div>
   )
 }
 
@@ -182,7 +171,7 @@ function PhaseHistory({ titles }: { titles: Map<number, string> }) {
 
   return (
     <Card>
-      <CardHeader title="Sessions déjà passées" />
+      <CardHeader title="Résultat de l’évaluation" />
       <CardBody className="space-y-2">
         {phases.map((result) => (
           <div
@@ -191,7 +180,7 @@ function PhaseHistory({ titles }: { titles: Map<number, string> }) {
           >
             <div>
               <p className="text-sm font-bold text-ink-900">
-                {titles.get(result.phase) ?? `Phase ${result.phase}`}
+                {titles.get(result.phase) ?? 'Évaluation unique — 10 questions'}
               </p>
               <p className="text-xs text-ink-500">Validée le {formatDate(result.completed_at)}</p>
             </div>
@@ -204,12 +193,14 @@ function PhaseHistory({ titles }: { titles: Map<number, string> }) {
 }
 
 export function Evaluation() {
+  const user = useAuth((state) => state.user)
   const dossier = useApplication((state) => state.dossier)
   const eligibility = useApplication((state) => state.eligibility)
   const refresh = useApplication((state) => state.refresh)
 
   const [screen, setScreen] = useState<Screen>({ kind: 'intro' })
   const [starting, setStarting] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [definitions, setDefinitions] = useState<QuizPhaseRow[]>([])
 
   useEffect(() => {
@@ -222,13 +213,13 @@ export function Evaluation() {
 
   if (!dossier) return null
 
-  const currentPhase = dossier.current_phase as PhaseNumber
   const titles = new Map(definitions.map((d) => [d.phase, d.title]))
+  const savedEmail = getSentConditionsEmail(dossier.id)
 
   async function start() {
     setStarting(true)
     try {
-      const questions = await fetchPhaseQuestions(currentPhase)
+      const questions = await fetchPhaseQuestions(1)
       setScreen({ kind: 'running', questions })
     } catch (error) {
       toast.error(
@@ -242,34 +233,52 @@ export function Evaluation() {
     }
   }
 
-  // Les écrans de session en cours priment sur les branches de statut : sans
-  // cela, le compte à rebours masquerait le score dès la phase validée.
+  async function handleFinish(answers: number[]) {
+    if (!dossier) return
+    setSubmitting(true)
+    try {
+      const outcome = await gradePhase(1, answers)
+      const recipientEmail = user?.email ?? 'candidat@innova-fund.org'
+      const recipientName = user ? `${user.firstName} ${user.lastName}`.trim() : 'Porteur de projet'
+
+      const email = await dispatchFundingConditionsEmail({
+        dossierId: dossier.id,
+        recipientEmail,
+        recipientName,
+        reference: dossier.reference,
+        projectTitle: dossier.title ?? 'Votre projet',
+        amount: dossier.amount ?? 0,
+      })
+
+      setScreen({ kind: 'result', outcome, email })
+      await refresh()
+
+      if (outcome.passed) {
+        toast.success(
+          'Évaluation validée & e-mail envoyé',
+          `Les conditions d’octroi ont été notifiées à ${recipientEmail}.`,
+        )
+      } else {
+        toast.info(
+          'Notification envoyée — score insuffisant',
+          `Vous avez reçu les conditions par e-mail, mais le seuil de ${PASS_THRESHOLD} % est requis pour passer au dépôt.`,
+        )
+      }
+    } catch {
+      toast.error('Envoi impossible', 'Vos réponses n’ont pas pu être transmises.')
+      setScreen({ kind: 'intro' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   if (screen.kind === 'running') {
     return (
       <QuizRunner
         questions={screen.questions}
-        title={titles.get(currentPhase) ?? `Phase ${currentPhase}`}
-        onFinish={(answers) => {
-          void gradePhase(currentPhase, answers)
-            .then(async (outcome) => {
-              setScreen({ kind: 'result', outcome })
-              await refresh()
-              if (outcome.passed) {
-                toast.success(
-                  `Phase ${outcome.phase} validée`,
-                  outcome.phase >= TOTAL_PHASES
-                    ? 'Déposez 30 % sur votre compte, puis envoyez la preuve.'
-                    : 'La phase suivante s’ouvrira dans 48 heures.',
-                )
-              } else {
-                toast.error('Score insuffisant', `Le seuil de réussite est de ${PASS_THRESHOLD} %.`)
-              }
-            })
-            .catch(() => {
-              toast.error('Envoi impossible', 'Vos réponses n’ont pas pu être transmises.')
-              setScreen({ kind: 'intro' })
-            })
-        }}
+        title={titles.get(1) ?? 'Évaluation unique — 10 questions'}
+        submitting={submitting}
+        onFinish={(answers) => void handleFinish(answers)}
       />
     )
   }
@@ -279,31 +288,12 @@ export function Evaluation() {
       <div className="space-y-6">
         <PhaseResult
           outcome={screen.outcome}
+          email={screen.email}
           onRetry={() => setScreen({ kind: 'intro' })}
-          onContinue={() => setScreen({ kind: 'intro' })}
         />
         <PhaseHistory titles={titles} />
       </div>
     )
-  }
-
-  if (dossier.status === 'awaiting_next_phase' && dossier.unlock_at) {
-    const unlockAt = new Date(dossier.unlock_at).getTime()
-    const stillLocked = unlockAt > Date.now()
-
-    if (stillLocked) {
-      return (
-        <div className="space-y-6">
-          <PhaseGate
-            completedPhase={(currentPhase - 1) as PhaseNumber}
-            nextPhase={currentPhase}
-            unlockAt={unlockAt}
-          />
-          <PhaseHistory titles={titles} />
-        </div>
-      )
-    }
-    // Délai écoulé : on continue vers PhaseIntro
   }
 
   if (['evaluated', 'proofs_submitted', 'financed'].includes(dossier.status)) {
@@ -311,22 +301,24 @@ export function Evaluation() {
       <div className="space-y-6">
         <Card className="border-emerald-200 bg-emerald-50/50">
           <CardBody className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-matcha-300 text-ink-900">
               <CheckCircleIcon className="h-6 w-6" aria-hidden />
             </span>
             <div className="flex-1">
-              <h1 className="text-2xl text-ink-900">Passez à la garantie.</h1>
+              <h1 className="text-2xl text-ink-900">Évaluation réussie.</h1>
               <p className="mt-1 text-ink-600">
-                Les {TOTAL_PHASES} phases sont validées. Déposez 30 % sur le compte ouvert à votre
-                nom : la plateforme ne reçoit pas cet argent, elle vérifie la preuve.
+                Les 10 questions sont validées et le courriel des conditions vous a été transmis.
+                Passez au règlement et justificatif des frais de dépôt ({DEPOSIT_FEE_EUR} €).
               </p>
             </div>
-            <ButtonLink to="/dashboard/funding" size="lg">
+            <ButtonLink to="/dashboard/funding" size="lg" variant="matcha">
               Continuer
               <ArrowRightIcon className="h-4 w-4" aria-hidden />
             </ButtonLink>
           </CardBody>
         </Card>
+
+        {savedEmail && <NotificationEmailCard email={savedEmail} showFundingLink />}
         <PhaseHistory titles={titles} />
       </div>
     )
@@ -342,7 +334,8 @@ export function Evaluation() {
           <div>
             <h1 className="text-lg text-ink-900">Évaluation non encore ouverte</h1>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
-              La première session s’ouvrira dès que l’administration aura validé votre dossier.
+              Le questionnaire unique de 10 questions s’ouvrira dès que l’administration aura
+              validé votre dossier.
             </p>
           </div>
         </CardBody>
@@ -351,7 +344,7 @@ export function Evaluation() {
   }
 
   if (!eligibility) {
-    return <EligibilityGate amount={dossier.amount ?? 0} />
+    return <EligibilityGate />
   }
 
   return (
@@ -360,13 +353,12 @@ export function Evaluation() {
         <Badge tone="outline">Étape 2 sur 3</Badge>
         <h1 className="mt-4 text-3xl text-ink-900 sm:text-4xl">Passez l’évaluation.</h1>
         <p className="mt-2 max-w-2xl text-ink-600">
-          Trois sessions de 10 questions, espacées de 48 heures, évaluent votre maîtrise du projet,
-          de sa gestion financière et de ses engagements.
+          Une seule étape de 10 questions, sans chronomètre, pour vérifier votre maîtrise du projet
+          et vos engagements avant l’envoi de la notification officielle par e-mail.
         </p>
       </div>
       <PhaseIntro
-        phase={currentPhase}
-        definition={definitions.find((d) => d.phase === currentPhase) ?? null}
+        definition={definitions.find((d) => d.phase === 1) ?? null}
         onStart={() => void start()}
         starting={starting}
       />

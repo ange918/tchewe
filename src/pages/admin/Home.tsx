@@ -5,10 +5,11 @@ import { AreaChart, Bars, Donut, Sparkline, type Bar, type Slice } from '../../c
 import { SoftCard } from '../../components/layout/AdminShell'
 import { useAdminQuery } from '../../components/layout/adminQuery'
 import { Badge } from '../../components/ui/Badge'
-import { ArrowRightIcon } from '../../components/ui/icons'
+import { ArrowRightIcon, BellIcon } from '../../components/ui/icons'
 import { countWhere, series, spark, type RangeKey } from '../../lib/adminMetrics'
 import { formatDate, formatEuro, cn } from '../../lib/utils'
 import { STAGES, stageOf } from '../../lib/pipeline'
+import { usePaymentWorkflows } from '../../lib/paymentWorkflow'
 import { useDossiers, type AdminDossier } from '../../hooks/useDossiers'
 import { useProfiles } from '../../hooks/useProfiles'
 import type { DossierStatus } from '../../lib/database.types'
@@ -92,6 +93,7 @@ function Pills<T extends string>({
 export function Home() {
   const { dossiers, loading: dossiersLoading } = useDossiers()
   const { profiles, loading: profilesLoading } = useProfiles()
+  const { pendingCoords } = usePaymentWorkflows()
   const { query } = useAdminQuery()
   const reduced = useReducedMotion()
   const [range, setRange] = useState<RangeKey>('14j')
@@ -107,7 +109,7 @@ export function Home() {
   const proofs = countWhere(visible, ['proofs_submitted'])
   const financed = countWhere(visible, ['financed'])
   const rejected = countWhere(visible, ['rejected'])
-  const waiting = submitted + proofs
+  const waiting = submitted + proofs + pendingCoords.length
 
   const submittedDates = visible.map((dossier) => dossier.submitted_at)
   const proofDates = visible.map((dossier) => dossier.funding?.submitted_at)
@@ -169,14 +171,14 @@ export function Home() {
       value: String(submitted),
       detail: 'En attente de lecture',
       spark: spark(submittedDates),
-      color: '#3d2be8',
+      color: '#8a57c4',
     },
     {
       label: 'À traiter',
       value: String(waiting),
       detail: `${proofs} preuve(s) à revoir`,
       spark: spark(proofDates),
-      color: '#6d5018',
+      color: '#141316',
     },
     {
       label: 'Financés',
@@ -205,6 +207,32 @@ export function Home() {
         </div>
         <Pills options={RANGES} value={range} onChange={setRange} label="Période des graphiques" />
       </div>
+
+      {pendingCoords.length > 0 && (
+        <div className="flex flex-col gap-4 rounded-3xl bg-ink-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-matcha-300 text-ink-900">
+              <BellIcon className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-xs font-bold text-matcha-300">Notification · Conditions acceptées</p>
+              <p className="mt-1 text-lg font-extrabold tracking-[-0.02em] text-white">
+                {pendingCoords.length} porteur(s) attendent vos coordonnées pour régler les 120 €
+              </p>
+              <p className="mt-1 text-sm text-ink-300">
+                {pendingCoords.map((item) => `${item.applicantName} (${item.reference})`).join(' · ')}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/admin/paiements"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-matcha-300 px-5 text-sm font-extrabold whitespace-nowrap text-ink-900 transition hover:bg-matcha-400"
+          >
+            Saisir les coordonnées
+            <ArrowRightIcon className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((item, index) => (
@@ -251,7 +279,7 @@ export function Home() {
                   </p>
                   <Link
                     to={proofs > 0 ? '/admin/preuves' : '/admin/nouveaux'}
-                    className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-ink-900"
+                    className="mt-5 inline-flex h-11 items-center rounded-full bg-matcha-300 px-5 text-sm font-bold text-ink-900 transition hover:bg-matcha-400"
                   >
                     Ouvrir
                     <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden />

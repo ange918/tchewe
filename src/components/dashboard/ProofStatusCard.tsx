@@ -10,13 +10,13 @@ const TONE: Record<ProofVisual['kind'], { wrap: string; icon: string; Icon: type
     Icon: ShieldIcon,
   },
   todo: {
-    wrap: 'border-brand-200 bg-brand-50/70',
-    icon: 'bg-brand-600 text-white',
+    wrap: 'border-matcha-300 bg-matcha-100/60',
+    icon: 'bg-ink-900 text-matcha-300',
     Icon: ShieldIcon,
   },
   pending: {
-    wrap: 'border-brass-100 bg-brass-50',
-    icon: 'bg-brass-700 text-white',
+    wrap: 'border-brand-100 bg-brand-100/70',
+    icon: 'bg-brand-600 text-white',
     Icon: ClockIcon,
   },
   validated: {

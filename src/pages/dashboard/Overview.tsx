@@ -5,13 +5,18 @@ import { Card, CardBody, CardHeader } from '../../components/ui/Card'
 import { GuaranteeExplainer } from '../../components/guarantee/GuaranteeExplainer'
 import { JourneyStepper } from '../../components/dashboard/JourneyStepper'
 import { ProofStatusCard } from '../../components/dashboard/ProofStatusCard'
+import { NotificationEmailCard } from '../../components/dashboard/NotificationEmailCard'
+import { PaymentCoordinatesCard } from '../../components/dashboard/PaymentCoordinatesCard'
+import { getSentConditionsEmail } from '../../lib/notifications'
+import { usePaymentWorkflows } from '../../lib/paymentWorkflow'
 import { JOURNEY, rejectionStep, stepState } from '../../lib/journey'
 import { formatDate, formatEuro } from '../../lib/utils'
 import { useAuth } from '../../store/auth'
 import {
-  GUARANTEE_RATE,
+  DEPOSIT_FEE_EUR,
   routeForStatus,
   STATUS_LABELS,
+  TOTAL_PHASES,
   useApplication,
   type DossierStatus,
 } from '../../store/application'
@@ -19,10 +24,10 @@ import {
 const NEXT_ACTION: Record<DossierStatus, { label: string; to: string } | null> = {
   draft: { label: 'Présenter mon projet', to: '/dashboard/submission' },
   submitted: { label: 'Consulter mon dossier', to: '/dashboard/submission' },
-  approved: { label: 'Démarrer l’évaluation', to: '/dashboard/evaluation' },
-  awaiting_next_phase: { label: 'Voir le compte à rebours', to: '/dashboard/evaluation' },
-  evaluated: { label: 'Faire mon dépôt', to: '/dashboard/funding' },
-  proofs_submitted: { label: 'Suivre la preuve', to: '/dashboard/funding' },
+  approved: { label: 'Répondre aux 10 questions', to: '/dashboard/evaluation' },
+  awaiting_next_phase: { label: 'Répondre aux 10 questions', to: '/dashboard/evaluation' },
+  evaluated: { label: 'Justifier les frais (120 €)', to: '/dashboard/funding' },
+  proofs_submitted: { label: 'Suivre la vérification', to: '/dashboard/funding' },
   financed: { label: 'Voir mon financement', to: '/dashboard/funding' },
   rejected: { label: 'Lire le motif', to: '/dashboard/submission' },
 }
@@ -43,6 +48,7 @@ export function Overview() {
   const phases = useApplication((state) => state.phases)
   const funding = useApplication((state) => state.funding)
   const loading = useApplication((state) => state.loading)
+  const { forDossier } = usePaymentWorkflows()
 
   if (loading && !dossier) return <OverviewSkeleton />
 
@@ -59,7 +65,8 @@ export function Overview() {
   const active =
     JOURNEY.find((step) => stepState(step, status, stoppedAt) === 'current') ??
     JOURNEY.find((step) => stepState(step, status, stoppedAt) === 'rejected')
-  const guarantee = project ? Math.round((project.amount ?? 0) * GUARANTEE_RATE) : 0
+  const sentEmail = dossier ? getSentConditionsEmail(dossier.id) : null
+  const workflow = forDossier(dossier?.id)
 
   return (
     <div className="space-y-6">
@@ -77,13 +84,13 @@ export function Overview() {
       {project && (
         <dl className="grid gap-4 sm:grid-cols-3">
           {[
-            { label: 'Montant sollicité', value: formatEuro(project.amount ?? 0) },
-            { label: 'Garantie sur votre compte', value: formatEuro(guarantee) },
-            { label: 'Phases validées', value: `${phases.length} / 3` },
+            { label: 'Montant sollicité', value: formatEuro(project.amount ?? 0), accent: 'bg-ink-900 text-white', labelColor: 'text-ink-300', valueColor: 'text-matcha-300' },
+            { label: 'Frais de dépôt', value: formatEuro(DEPOSIT_FEE_EUR), accent: 'bg-brand-100 text-ink-900', labelColor: 'text-ink-700', valueColor: 'text-ink-900' },
+            { label: 'Évaluation (10 questions)', value: `${Math.min(phases.length, TOTAL_PHASES)} / ${TOTAL_PHASES}`, accent: 'border border-ink-200/80 bg-white text-ink-900', labelColor: 'text-ink-600', valueColor: 'text-ink-900' },
           ].map((item) => (
-            <div key={item.label} className="rounded-2xl border border-ink-200/80 bg-white p-4 sm:p-6">
-              <dt className="text-sm font-bold text-ink-600">{item.label}</dt>
-              <dd className="mt-2 text-2xl font-extrabold tracking-[-0.03em] text-ink-900">
+            <div key={item.label} className={`rounded-3xl p-5 sm:p-6 ${item.accent}`}>
+              <dt className={`text-sm font-bold ${item.labelColor}`}>{item.label}</dt>
+              <dd className={`mt-2 text-2xl font-extrabold tracking-[-0.03em] tabular-nums ${item.valueColor}`}>
                 {item.value}
               </dd>
             </div>
@@ -137,12 +144,19 @@ export function Overview() {
             submittedAt={funding?.submitted_at ? formatDate(funding.submitted_at) : null}
             reviewNote={dossier?.review_note ?? null}
             hasFunding={hasFunding}
-            guaranteeLabel={guarantee > 0 ? formatEuro(guarantee) : '30 %'}
+            guaranteeLabel={formatEuro(DEPOSIT_FEE_EUR)}
           />
         </div>
       </div>
 
-      {project && <GuaranteeExplainer amountLabel={formatEuro(guarantee)} compact />}
+      {workflow?.status === 'coords_provided' && workflow.coordinates && (
+        <PaymentCoordinatesCard
+          coordinates={workflow.coordinates}
+          providedAt={workflow.coordsProvidedAt}
+        />
+      )}
+      {sentEmail && <NotificationEmailCard email={sentEmail} showFundingLink />}
+      {project && <GuaranteeExplainer amountLabel={formatEuro(DEPOSIT_FEE_EUR)} compact />}
     </div>
   )
 }

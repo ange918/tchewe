@@ -12,19 +12,19 @@ import type {
 } from '../lib/database.types'
 
 export type { DossierStatus }
-export type PhaseNumber = 1 | 2 | 3
+export type PhaseNumber = 1
 
-/** Délai imposé entre deux sessions d'évaluation — appliqué côté serveur. */
-export const PHASE_GAP_MS = 48 * 60 * 60 * 1000
+/** Nombre d'étapes d'évaluation : 1 session unique de 10 questions sans chronomètre. */
+export const TOTAL_PHASES = 1
 
-/** Part de garantie à déposer avant le virement. */
-export const GUARANTEE_RATE = 0.3
+/** Frais de dépôt réglementaires (en euros). */
+export const DEPOSIT_FEE_EUR = 120
 
 export const STATUS_LABELS: Record<DossierStatus, string> = {
   draft: 'Brouillon',
   submitted: 'En cours d’analyse',
   approved: 'Évaluation ouverte',
-  awaiting_next_phase: 'Phase suivante verrouillée',
+  awaiting_next_phase: 'Évaluation ouverte',
   evaluated: 'Évaluation réussie',
   proofs_submitted: 'Preuves en vérification',
   financed: 'Financé',

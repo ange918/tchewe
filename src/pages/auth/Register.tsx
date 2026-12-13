@@ -27,9 +27,10 @@ const EMPTY: FormState = {
 
 /** Rappels contractuels que le candidat doit accepter explicitement. */
 const TERMS = [
-  'La subvention accordée est non remboursable, sous réserve du respect des conditions du programme.',
-  'Je m’engage à reverser une part de mes dividendes aux ONG partenaires du programme.',
-  'Je déposerai 30 % du montant sollicité sur un compte à mon nom, dans une banque agréée de mon choix. Cet argent reste le mien : la plateforme n’en reçoit rien, elle vérifie seulement la preuve.',
+  'Être majeur (18 ans révolus) et résider de façon effective dans l’espace de l’Union européenne (UE).',
+  'Faire un compte rendu chaque mois sur l’avancement du projet et l’utilisation des fonds.',
+  'Après 2 ans, commencer par verser 15 % à nos organisations sociales partenaires.',
+  'Régler les frais de dépôt de 120 € après l’e-mail de notification reçu à l’issue des 10 questions.',
 ]
 
 const MIN_AGE = 18
@@ -251,7 +252,7 @@ export function Register() {
               <Link to="/a-propos#confidentialite" className="font-bold text-brand-600 hover:underline">
                 charte de confidentialité
               </Link>
-              , dont les trois engagements rappelés ci-dessus.
+              , dont les conditions rappelées ci-dessus.
             </Checkbox>
           </div>
         </div>

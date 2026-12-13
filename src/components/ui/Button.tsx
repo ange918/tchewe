@@ -3,33 +3,38 @@ import { Link } from 'react-router-dom'
 import { LoaderIcon } from './icons'
 import { cn } from '../../lib/utils'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'dark' | 'danger' | 'success' | 'onDark'
+type Variant =
+  | 'primary'
+  | 'matcha'
+  | 'secondary'
+  | 'ghost'
+  | 'dark'
+  | 'danger'
+  | 'success'
+  | 'onDark'
 type Size = 'sm' | 'md' | 'lg'
 
 const base =
   'inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[-0.01em] ' +
-  'transition duration-200 ease-out active:scale-[0.97] ' +
+  'whitespace-nowrap shrink-0 transition duration-200 ease-out active:scale-[0.97] ' +
   'disabled:pointer-events-none disabled:opacity-50 select-none'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-600/25',
-  secondary: 'bg-white text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50',
+  primary: 'bg-ink-900 text-white hover:bg-ink-800 shadow-sm shadow-ink-900/15',
+  matcha: 'bg-matcha-300 text-ink-900 hover:bg-matcha-400 shadow-sm shadow-ink-900/10',
+  secondary: 'bg-white text-ink-900 ring-1 ring-inset ring-ink-200 hover:bg-ink-100',
   ghost: 'text-ink-700 hover:bg-ink-100',
   dark: 'bg-ink-900 text-white hover:bg-ink-800',
   danger: 'bg-white text-rose-600 ring-1 ring-inset ring-rose-200 hover:bg-rose-50',
   success: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  // Pour les bandeaux photo : un contour à 70 % d'opacité reste lisible sur une
-  // zone claire de l'image, là où un contour à 25 % disparaissait — surtout sur
-  // un petit écran, où le bouton occupe toute la largeur sur un fond mouvant.
   onDark:
-    'bg-white/15 text-white ring-1 ring-inset ring-white/70 hover:bg-white/25 backdrop-blur-sm',
+    'bg-white/15 text-white ring-1 ring-inset ring-white/45 hover:bg-white/25 backdrop-blur-sm',
 }
 
-// Tous les boutons sont entièrement arrondis : c'est la forme de la charte.
 const sizes: Record<Size, string> = {
   sm: 'h-9 px-4 text-sm',
   md: 'h-11 px-6 text-[0.95rem]',
-  lg: 'h-13 px-8 text-base',
+  lg: 'h-12 px-7 text-base',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

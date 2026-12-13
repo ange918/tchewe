@@ -46,6 +46,9 @@ const AdminLayout = lazy(() =>
 )
 const AdminHome = lazy(() => import('./pages/admin/Home').then((m) => ({ default: m.Home })))
 const Stage = lazy(() => import('./pages/admin/Stage').then((m) => ({ default: m.Stage })))
+const PaymentCoordinates = lazy(() =>
+  import('./pages/admin/PaymentCoordinates').then((m) => ({ default: m.PaymentCoordinates })),
+)
 const Accounts = lazy(() =>
   import('./pages/admin/Accounts').then((m) => ({ default: m.Accounts })),
 )
@@ -111,7 +114,8 @@ export default function App() {
             }
           >
             <Route index element={<AdminHome />} />
-            {/* Déclarée avant la route dynamique, qui sinon l'absorberait. */}
+            {/* Déclarées avant la route dynamique, qui sinon l'absorberait. */}
+            <Route path="paiements" element={<PaymentCoordinates />} />
             <Route path="comptes" element={<Accounts />} />
             <Route path="mot-de-passe" element={<Password />} />
             {/* Une seule route pour toutes les étapes : leur liste vit dans

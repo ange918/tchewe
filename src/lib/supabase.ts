@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
+import { createMockSupabase } from './mockSupabase'
 
 /**
  * Client Supabase de l'application.
@@ -12,23 +13,26 @@ import type { Database } from './database.types'
 const url = import.meta.env.VITE_SUPABASE_URL
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
-if (!url || !publishableKey) {
-  throw new Error(
-    'Configuration Supabase manquante : renseignez VITE_SUPABASE_URL et ' +
-      'VITE_SUPABASE_PUBLISHABLE_KEY (voir .env.example).',
+export const isSupabaseConfigured = Boolean(url && publishableKey)
+
+if (!isSupabaseConfigured) {
+  console.warn(
+    '[AI Studio] Configuration Supabase absente — mode démonstration local activé.',
   )
 }
 
-export const supabase = createClient<Database>(url, publishableKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    // Les liens de confirmation d'e-mail reviennent avec la session dans le
-    // fragment d'URL. Sans cette option, le porteur atterrissait sur le site
-    // sans être connecté, et les jetons restaient dans la barre d'adresse.
-    detectSessionInUrl: true,
-  },
-})
+export const supabase = isSupabaseConfigured
+  ? createClient<Database>(url, publishableKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        // Les liens de confirmation d'e-mail reviennent avec la session dans le
+        // fragment d'URL. Sans cette option, le porteur atterrissait sur le site
+        // sans être connecté, et les jetons restaient dans la barre d'adresse.
+        detectSessionInUrl: true,
+      },
+    })
+  : createMockSupabase()
 
 /** Messages d'erreur Postgres traduits pour l'interface. */
 export function friendlyError(error: unknown, fallback: string): string {

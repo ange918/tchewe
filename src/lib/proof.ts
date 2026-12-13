@@ -22,26 +22,27 @@ export function proofVisual(input: {
   if (input.status === 'financed') {
     return {
       kind: 'validated',
-      title: 'Preuve validée',
-      detail: 'L’administration a constaté le dépôt sur votre compte. L’ordre de virement de la subvention a été émis vers ce même compte.',
+      title: 'Dossier financé',
+      detail:
+        'L’administration a validé votre justificatif des frais de dépôt (120 €). L’ordre de virement de la subvention a été émis vers votre compte UE.',
     }
   }
 
   if (input.status === 'proofs_submitted') {
     return {
       kind: 'pending',
-      title: 'Preuve en attente',
+      title: 'Justificatif en vérification',
       detail: input.submittedAt
-        ? `Transmise le ${input.submittedAt}. L’administration compare le reçu au montant de ${input.guaranteeLabel}. Rien n’est prélevé : l’argent reste sur votre compte.`
-        : `L’administration compare le reçu au montant de ${input.guaranteeLabel}. L’argent reste sur votre compte.`,
+        ? `Transmis le ${input.submittedAt}. L’administration vérifie le justificatif des frais de dépôt (${input.guaranteeLabel}) et votre IBAN UE.`
+        : `L’administration vérifie le justificatif des frais de dépôt (${input.guaranteeLabel}) et votre IBAN UE.`,
     }
   }
 
   if (input.status === 'rejected' && input.hasFunding) {
     return {
       kind: 'rejected',
-      title: 'Preuve non retenue',
-      detail: 'Le dépôt n’a pas été accepté. Votre argent n’a pas été versé à la plateforme : il est resté sur le compte ouvert à votre nom.',
+      title: 'Pièces non retenues',
+      detail: 'Le justificatif transmis n’a pas pu être validé par le pôle d’audit.',
       reason: input.reviewNote?.trim() || 'Aucun motif n’a été précisé par l’administration.',
     }
   }
@@ -49,14 +50,14 @@ export function proofVisual(input: {
   if (input.status === 'evaluated') {
     return {
       kind: 'todo',
-      title: 'Preuve à déposer',
-      detail: `Déposez ${input.guaranteeLabel} sur le compte ouvert à votre nom, puis transmettez le reçu. La plateforme ne reçoit pas cet argent.`,
+      title: 'Frais de dépôt de 120 € à justifier',
+      detail: `Réglez les frais de dépôt de ${input.guaranteeLabel}, puis transmettez le reçu et votre IBAN dans l’espace UE.`,
     }
   }
 
   return {
     kind: 'later',
-    title: 'Preuve pas encore demandée',
-    detail: 'Elle interviendra après les trois sessions d’évaluation. Le montant restera sur un compte à votre nom.',
+    title: 'Justificatif pas encore demandé',
+    detail: 'Cette étape s’ouvrira dès que vous aurez répondu aux 10 questions d’évaluation.',
   }
 }

@@ -89,7 +89,7 @@ export function AdminShell({
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-bold transition duration-200',
-                    isActive ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-700 hover:bg-ink-50',
+                    isActive ? 'bg-ink-900 text-matcha-300 shadow-xs' : 'text-ink-700 hover:bg-ink-50',
                   )
                 }
               >
@@ -103,16 +103,16 @@ export function AdminShell({
           ))}
         </ul>
       </nav>
-      <div className="rounded-2xl bg-brand-600 p-5 text-white shadow-[0_12px_30px_-16px_rgba(61,43,232,0.8)]">
-        <p className="text-sm font-bold text-brand-100">À traiter</p>
-        <p className="mt-1 text-3xl font-extrabold tracking-[-0.04em]">{pending}</p>
-        <p className="mt-1 text-sm leading-relaxed text-brand-100">
+      <div className="rounded-3xl bg-ink-900 p-5 text-white">
+        <p className="text-xs font-bold text-matcha-300">À traiter</p>
+        <p className="mt-1 text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-white">{pending}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-300">
           Nouveaux dossiers et preuves qui attendent une décision.
         </p>
         <NavLink
           to={pendingTo}
           onClick={() => setOpen(false)}
-          className="mt-4 inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-bold text-brand-700 transition duration-200 active:scale-[0.97]"
+          className="mt-4 inline-flex h-10 items-center rounded-full bg-matcha-300 px-4 text-sm font-bold text-ink-900 transition duration-200 hover:bg-matcha-400 active:scale-[0.97]"
         >
           Ouvrir la liste
         </NavLink>

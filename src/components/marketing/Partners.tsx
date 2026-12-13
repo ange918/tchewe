@@ -1,4 +1,4 @@
-import { Badge } from '../ui/Badge'
+import { SectionKicker, WavyAccent } from '../ui/WavyAccent'
 import { Reveal, RevealGroup, RevealItem } from '../ui/motion'
 
 interface Partner {
@@ -39,34 +39,37 @@ function PartnerTile({ partner }: { partner: Partner }) {
   return (
     <RevealItem
       as="li"
-      className="group flex flex-col items-center gap-4 rounded-2xl border border-ink-200/80 bg-white p-6 text-center transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-600/5">
-      <span className="flex h-20 w-20 items-center justify-center rounded-2xl border border-ink-100 bg-white p-3 shadow-xs transition group-hover:border-brand-200 group-hover:shadow-md">
-        <img
-          src={partner.logo}
-          alt={partner.name}
-          className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
-      </span>
-      <span>
-        <span className="block text-[1.02rem] font-extrabold tracking-[-0.015em] text-ink-900">
-          {partner.name}
+      className="group flex flex-col justify-between gap-5 rounded-3xl bg-white p-6 transition hover:-translate-y-0.5"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-ink-50 p-2.5">
+          <img
+            src={partner.logo}
+            alt={partner.name}
+            className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
         </span>
-        <span className="mt-1.5 block text-sm leading-relaxed text-ink-500">{partner.role}</span>
-      </span>
+      </div>
+      <div>
+        <h3 className="text-base font-extrabold tracking-[-0.02em] text-ink-900">
+          {partner.name}
+        </h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-600">{partner.role}</p>
+      </div>
     </RevealItem>
   )
 }
 
 export function Partners() {
   return (
-    <section id="partenaires" className="scroll-mt-20 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+    <section id="partenaires" className="scroll-mt-20 bg-ink-50">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
         <Reveal className="max-w-2xl">
-          <Badge tone="outline">Ils soutiennent le programme</Badge>
+          <SectionKicker index="05" label="Soutiens institutionnels" />
           <h2 className="mt-5 text-3xl leading-[1.05] text-ink-900 sm:text-4xl lg:text-5xl">
-            Partenaires &amp; sponsors
+            Partenaires &amp; <WavyAccent>bailleurs</WavyAccent>
           </h2>
           <p className="mt-4 text-lg text-ink-600">
             L’enveloppe de l’édition 2026 est constituée par un collectif de bailleurs
@@ -75,7 +78,7 @@ export function Partners() {
           </p>
         </Reveal>
 
-        <RevealGroup as="ul" className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <RevealGroup as="ul" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PARTNERS.map((partner) => (
             <PartnerTile key={partner.name} partner={partner} />
           ))}

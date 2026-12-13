@@ -8,7 +8,7 @@ import { toast } from '../../lib/toast'
 import { cn, formatDate, formatEuro } from '../../lib/utils'
 import { useDossiers, type AdminDossier } from '../../hooks/useDossiers'
 import { useAdminQuery } from '../../components/layout/adminQuery'
-import { GUARANTEE_RATE } from '../../store/application'
+import { DEPOSIT_FEE_EUR } from '../../store/application'
 import { supabase, friendlyError } from '../../lib/supabase'
 
 function ProofPanel({ title, dossier, kind }: { title: string; dossier: AdminDossier; kind: 'depositReceipt' | 'accountProof' }) {
@@ -112,7 +112,7 @@ export function Verifications() {
                 {dossier.applicant}
               </span>
               <span className="mt-1.5 block text-xs font-extrabold text-brand-600">
-                {formatEuro(Math.round((dossier.amount ?? 0) * GUARANTEE_RATE))} attendus
+                Frais de dépôt : {formatEuro(DEPOSIT_FEE_EUR)}
               </span>
             </button>
           ))}
@@ -128,27 +128,27 @@ export function Verifications() {
               action={<Badge tone="outline">{selected.reference}</Badge>}
             />
             <CardBody className="space-y-6">
-              {/* Comparateur : montant attendu vs pièces transmises */}
+              {/* Comparateur : frais de dépôt attendus vs pièces transmises */}
               <dl className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl bg-brand-50 p-4">
                   <dt className="text-sm font-bold text-brand-800">
-                    Sur le compte du porteur
+                    Frais de dépôt requis
                   </dt>
-                  <dd className="mt-1 text-xl font-extrabold tracking-[-0.03em] text-brand-700">
-                    {formatEuro(Math.round((selected.amount ?? 0) * GUARANTEE_RATE))}
+                  <dd className="mt-1 text-xl font-extrabold tracking-[-0.03em] text-brand-700 tabular-nums">
+                    {formatEuro(DEPOSIT_FEE_EUR)}
                   </dd>
                 </div>
                 <div className="rounded-xl bg-ink-50 p-4">
                   <dt className="text-sm font-bold text-ink-600">
                     Subvention à virer
                   </dt>
-                  <dd className="mt-1 text-xl font-extrabold tracking-[-0.03em] text-ink-900">
+                  <dd className="mt-1 text-xl font-extrabold tracking-[-0.03em] text-ink-900 tabular-nums">
                     {formatEuro(selected.amount ?? 0)}
                   </dd>
                 </div>
                 <div className="rounded-xl bg-ink-50 p-4">
                   <dt className="text-sm font-bold text-ink-600">
-                    IBAN du porteur
+                    IBAN du porteur (UE)
                   </dt>
                   <dd className="mt-1 truncate font-mono text-sm font-bold text-ink-900">
                     {selected.funding?.iban ?? '—'}
@@ -157,14 +157,14 @@ export function Verifications() {
               </dl>
 
               <div className="grid gap-5 sm:grid-cols-2">
-                <ProofPanel title="Reçu du dépôt sur le compte du porteur" dossier={selected} kind="depositReceipt" />
-                <ProofPanel title="Justificatif de compte" dossier={selected} kind="accountProof" />
+                <ProofPanel title={`Reçu des frais de dépôt (${formatEuro(DEPOSIT_FEE_EUR)})`} dossier={selected} kind="depositReceipt" />
+                <ProofPanel title="Justificatif du compte UE (RIB)" dossier={selected} kind="accountProof" />
               </div>
 
               <div className="flex flex-col gap-3 border-t border-ink-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-md text-xs leading-relaxed text-ink-500">
-                  Le reçu doit montrer un dépôt sur le compte du porteur, ouvert à son nom. Cette somme
-                  n’est pas versée à la plateforme. Vérifiez le montant et l’identité du titulaire.
+                  Vérifiez la réception des frais de dépôt de 120 €, la résidence UE et l’IBAN
+                  du porteur avant de déclencher le virement.
                 </p>
                 <Button size="lg" variant="success" onClick={() => void validate(selected)}>
                   <MoneyIcon className="h-4 w-4" aria-hidden />

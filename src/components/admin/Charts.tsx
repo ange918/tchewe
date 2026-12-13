@@ -136,7 +136,7 @@ export interface Bar {
  * de légende : le titre du bloc la nomme. Seules les valeurs non nulles sont
  * étiquetées, pour ne pas couvrir le graphique de chiffres.
  */
-export function Bars({ bars, color = '#3d2be8' }: { bars: Bar[]; color?: string }) {
+export function Bars({ bars, color = '#8a57c4' }: { bars: Bar[]; color?: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value))
 
   return (
@@ -164,7 +164,7 @@ export function Bars({ bars, color = '#3d2be8' }: { bars: Bar[]; color?: string 
 }
 
 /** Courbe courte, lue à côté d'un indicateur. Les valeurs viennent des dates réelles. */
-export function Sparkline({ values, color = '#3d2be8' }: { values: number[]; color?: string }) {
+export function Sparkline({ values, color = '#8a57c4' }: { values: number[]; color?: string }) {
   const width = 96
   const height = 32
   const max = Math.max(1, ...values, 0)
@@ -192,7 +192,7 @@ export function Sparkline({ values, color = '#3d2be8' }: { values: number[]; col
 }
 
 /** Aire lissée d'une seule série. Chaque point porte sa valeur dans un titre. */
-export function AreaChart({ points, color = '#3d2be8' }: { points: Bar[]; color?: string }) {
+export function AreaChart({ points, color = '#141316' }: { points: Bar[]; color?: string }) {
   const gradientId = useId().replace(/:/g, '')
   const width = 640
   const height = 220

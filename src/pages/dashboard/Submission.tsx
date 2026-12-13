@@ -9,7 +9,7 @@ import { Badge } from '../../components/ui/Badge'
 import { toast } from '../../lib/toast'
 import { formatBytes, formatDate, formatEuro } from '../../lib/utils'
 import { GuaranteeExplainer } from '../../components/guarantee/GuaranteeExplainer'
-import { documentsOfKind, GUARANTEE_RATE, useApplication } from '../../store/application'
+import { DEPOSIT_FEE_EUR, documentsOfKind, useApplication } from '../../store/application'
 
 const MIN_AMOUNT = 2000
 const MAX_AMOUNT = 650000
@@ -39,10 +39,6 @@ function SubmissionForm() {
 
   const projectDocuments = documentsOfKind(documents, 'project')
   const numericAmount = Number(amount)
-  const guarantee =
-    Number.isFinite(numericAmount) && numericAmount > 0
-      ? Math.round(numericAmount * GUARANTEE_RATE)
-      : 0
 
   function validate(): boolean {
     const next: FormErrors = {}
@@ -125,11 +121,7 @@ function SubmissionForm() {
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 error={errors.amount}
-                hint={
-                  guarantee > 0
-                    ? `Garantie à déposer sur votre compte : ${formatEuro(guarantee)}. Cet argent reste le vôtre.`
-                    : `Entre ${formatEuro(MIN_AMOUNT)} et ${formatEuro(MAX_AMOUNT)}`
-                }
+                hint={`Entre ${formatEuro(MIN_AMOUNT)} et ${formatEuro(MAX_AMOUNT)} — frais de dépôt fixes de ${formatEuro(DEPOSIT_FEE_EUR)} après évaluation`}
               />
 
               <Select
@@ -158,7 +150,7 @@ function SubmissionForm() {
           </CardBody>
         </Card>
 
-        {guarantee > 0 && <GuaranteeExplainer amountLabel={formatEuro(guarantee)} compact />}
+        <GuaranteeExplainer amountLabel={formatEuro(DEPOSIT_FEE_EUR)} compact />
 
         <Card>
           <CardHeader
@@ -223,8 +215,8 @@ function DossierRecap() {
             <div>
               <h2 className="text-lg text-ink-900">Dossier en cours d’analyse</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
-                Votre dossier est entre les mains de l’administration. Dès sa validation, la première
-                session d’évaluation s’ouvrira dans votre espace.
+                Votre dossier est entre les mains de l’administration. Dès sa validation, le
+                questionnaire unique de 10 questions (sans chronomètre) s’ouvrira dans votre espace.
               </p>
             </div>
           </CardBody>

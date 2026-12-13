@@ -1,17 +1,15 @@
-import { Badge } from '../components/ui/Badge'
 import { ButtonLink } from '../components/ui/Button'
-import { Arch } from '../components/ui/Card'
-import { LogoMark } from '../components/ui/Logo'
+import { SectionKicker, WavyAccent } from '../components/ui/WavyAccent'
 import { MEDIA, MEDIA_ALT } from '../data/media'
 import { Enter, Reveal } from '../components/ui/motion'
 
 const ELIGIBILITY = [
-  'Porteur majeur, résidant dans l’un des pays couverts par l’édition 2026.',
-  'Projet à impact social, environnemental ou éducatif, déjà formalisé.',
-  'Montant sollicité compris entre 2 000 € et 650 000 €.',
-  'Durée d’exécution prévisionnelle inférieure à 24 mois.',
-  'Capacité à déposer 30 % du montant sollicité sur un compte ouvert à votre nom.',
-  'Dossier complet : pitch deck, business plan et documents d’enregistrement légal.',
+  'Être majeur (18 ans révolus) et résider dans l’espace de l’Union européenne (UE).',
+  'Porter un projet à impact social, environnemental ou éducatif déjà formalisé.',
+  'Solliciter un montant compris entre 2 000 € et 650 000 € sur 3 à 24 mois.',
+  'S’engager à faire un compte rendu mensuel et à verser 15 % après 2 ans à nos organisations sociales.',
+  'S’acquitter des frais de dépôt de 120 € après réception de l’e-mail de notification.',
+  'Fournir un dossier complet : pitch deck, business plan et pièce d’identité UE.',
 ]
 
 const FUNDERS = [
@@ -45,23 +43,23 @@ const FUNDERS = [
 const FAQ = [
   {
     q: 'La subvention doit-elle être remboursée ?',
-    a: 'Non. Il s’agit d’une subvention non remboursable dès lors que les conditions du programme sont respectées et que l’usage des fonds reste traçable et justifié.',
+    a: 'Non. Il s’agit d’une subvention non remboursable dès lors que les conditions du programme sont respectées et que le compte rendu mensuel est transmis.',
   },
   {
-    q: 'Est-ce que je donne les 30 % à quelqu’un ?',
-    a: 'Non. Vous les déposez sur un compte à votre nom, dans une banque agréée de votre choix. Ils ne sont versés ni à la plateforme ni à un tiers : ils restent les vôtres. Nous demandons seulement la preuve que ces fonds sont bien là, avant le virement de la subvention.',
+    q: 'Quelles sont les conditions pour recevoir le financement ?',
+    a: 'Être majeur, résider dans l’espace UE, faire un compte rendu chaque mois, commencer après 2 ans par verser 15 % à nos organisations sociales et régler les frais de dépôt de 120 €. Ces conditions vous sont notifiées par e-mail dès la fin du questionnaire.',
   },
   {
-    q: 'Pourquoi trois sessions de QCM espacées de 48 heures ?',
-    a: 'L’espacement permet d’évaluer la constance du porteur et de limiter la sous-traitance des réponses. Chaque session porte sur un bloc de compétences distinct.',
+    q: 'Comment se déroule le questionnaire de 10 questions ?',
+    a: 'L’évaluation s’effectue en une seule étape de 10 questions, sans chronomètre. Dès validation de vos réponses, vous recevez un e-mail récapitulatif des conditions d’octroi.',
   },
   {
-    q: 'Que se passe-t-il si je manque une session ?',
-    a: 'La session reste accessible tant que la phase suivante n’est pas ouverte. Passé ce délai, le dossier est réexaminé par l’administration.',
+    q: 'À quel moment faut-il régler les frais de dépôt de 120 € ?',
+    a: 'Après avoir répondu aux 10 questions et reçu votre e-mail de notification. Vous transmettez ensuite la preuve de règlement de 120 € ainsi que votre IBAN européen.',
   },
   {
-    q: 'Le reversement de dividendes aux ONG est-il obligatoire ?',
-    a: 'Oui. C’est un engagement contractuel accepté à l’inscription : il alimente les éditions suivantes du programme.',
+    q: 'En quoi consiste le versement de 15 % après 2 ans ?',
+    a: 'À l’issue des deux premières années d’activité, le lauréat commence à verser 15 % à nos organisations sociales partenaires afin de pérenniser les projets à impact.',
   },
 ]
 
@@ -75,7 +73,7 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-24 border-t border-ink-100 py-12 lg:py-16">
+    <section id={id} className="scroll-mt-24 rounded-3xl bg-white p-6 sm:p-8">
       <Reveal>
         <h2 className="text-2xl text-ink-900 sm:text-3xl">{title}</h2>
         <div className="mt-5 space-y-4 text-[0.98rem] leading-relaxed text-ink-600">{children}</div>
@@ -86,53 +84,52 @@ function Section({
 
 export function About() {
   return (
-    <>
-      <section className="bg-white">
-        <div className="mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 lg:grid lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-14 lg:pt-20">
-          <Enter>
-            <Badge tone="outline">Notre vision</Badge>
-            <h1 className="mt-5 text-[2.4rem] leading-[0.98] text-brand-600 sm:text-5xl lg:text-[3.6rem]">
-              Financer celles et ceux qui font bouger les lignes.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-600">
-              INNOVA FUND est un programme d’appui au financement porté par un collectif de bailleurs
-              institutionnels et privés. Notre conviction : l’accès au capital d’amorçage ne devrait
-              dépendre ni du réseau, ni du lieu de naissance, mais de la solidité du projet et de
-              l’engagement du porteur.
-            </p>
-            <div className="mt-8">
-              <ButtonLink to="/auth/register" size="lg">
-                Présenter mon projet
-              </ButtonLink>
-            </div>
-          </Enter>
+    <div className="bg-ink-50 pb-20">
+      <section className="mx-auto max-w-6xl px-4 pt-12 pb-12 sm:px-6 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-12 lg:pt-16">
+        <Enter>
+          <SectionKicker index="01" label="Notre vision" />
+          <h1 className="mt-5 text-[2.4rem] leading-[0.98] text-ink-900 sm:text-5xl lg:text-[3.5rem]">
+            Financer celles et ceux qui <WavyAccent>font bouger</WavyAccent> les lignes.
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-600 sm:text-lg">
+            INNOVA FUND est un programme d’appui au financement porté par un collectif de bailleurs
+            institutionnels et privés. Notre conviction : l’accès au capital d’amorçage ne devrait
+            dépendre ni du réseau, ni du lieu de naissance, mais de la solidité du projet et de
+            l’engagement du porteur.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink to="/auth/register" size="lg">
+              Présenter mon projet
+            </ButtonLink>
+            <ButtonLink to="/#processus" size="lg" variant="matcha">
+              Voir les 6 étapes
+            </ButtonLink>
+          </div>
+        </Enter>
 
-          <Enter delay={0.12} className="mt-12 lg:mt-0">
-            <Arch className="relative aspect-4/3 bg-brand-800">
-              <img
-                src={MEDIA.aboutArch}
-                alt={MEDIA_ALT.aboutArch}
-                className="absolute inset-0 h-full w-full object-cover"
-                loading="eager"
-              />
-              <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(5,5,7,0.94)_0%,rgba(5,5,7,0.6)_20%,rgba(5,5,7,0.12)_42%,transparent_62%)]" />
-              <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-6">
-                <LogoMark className="h-9 w-9 text-white" />
-                <p className="text-sm leading-snug font-extrabold tracking-[-0.01em] text-white">
-                  Édition 2026 — projets à fort impact social et environnemental
-                </p>
-              </div>
-            </Arch>
-          </Enter>
-        </div>
+        <Enter delay={0.12} className="mt-10 lg:mt-0">
+          <div className="relative aspect-4/3 overflow-hidden rounded-3xl bg-ink-900">
+            <img
+              src={MEDIA.aboutArch}
+              alt={MEDIA_ALT.aboutArch}
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="eager"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink-900/75 via-transparent to-transparent" />
+            <span className="absolute bottom-4 left-4 rounded-full bg-matcha-300 px-3.5 py-1.5 text-xs font-extrabold text-ink-900">
+              Édition 2026 · Impact social &amp; environnemental
+            </span>
+          </div>
+        </Enter>
       </section>
 
-      <div className="mx-auto max-w-3xl px-4 pb-20 sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-5 px-4 sm:px-6">
         <Section id="eligibilite" title="Critères d’éligibilité">
           <ul className="space-y-2.5">
             {ELIGIBILITY.map((item) => (
               <li key={item} className="flex gap-3">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" aria-hidden />
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" aria-hidden />
                 <span>{item}</span>
               </li>
             ))}
@@ -144,13 +141,14 @@ export function About() {
             L’enveloppe et l’accompagnement de l’édition 2026 sont assurés par un collectif
             de partenaires institutionnels et financiers internationaux engagés pour l’impact.
           </p>
-          <ul className="mt-4 divide-y divide-ink-100 rounded-2xl border border-ink-200/80 bg-white">
+          <ul className="mt-4 divide-y divide-ink-100 rounded-2xl bg-ink-50/70">
             {FUNDERS.map((funder) => (
               <li
                 key={funder.name}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+              >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-ink-100 bg-white p-2">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-2">
                     <img
                       src={funder.logo}
                       alt={funder.name}
@@ -161,7 +159,7 @@ export function About() {
                   </span>
                   <span className="font-bold tracking-[-0.01em] text-ink-900">{funder.name}</span>
                 </div>
-                <span className="text-sm text-ink-500 sm:text-right">{funder.role}</span>
+                <span className="text-sm text-ink-600 sm:text-right">{funder.role}</span>
               </li>
             ))}
           </ul>
@@ -174,22 +172,22 @@ export function About() {
           </p>
           <ol className="space-y-3">
             <li>
-              <strong className="font-bold text-ink-900">Subvention non remboursable.</strong> Les
-              fonds accordés ne donnent lieu à aucun remboursement tant que les conditions du
-              programme sont respectées et que l’usage des fonds est justifié.
+              <strong className="font-bold text-ink-900">Majorité et résidence dans l’espace UE.</strong>{' '}
+              Le candidat doit être majeur (18 ans révolus) et résider de manière effective dans
+              l’un des pays membres de l’Union européenne.
             </li>
             <li>
               <strong className="font-bold text-ink-900">
-                Reversement de dividendes aux ONG partenaires.
+                Compte rendu mensuel et versement solidaire de 15 % après 2 ans.
               </strong>{' '}
-              Le lauréat s’engage à reverser une part de ses dividendes aux ONG partenaires, selon
-              les modalités fixées par la convention de financement.
+              Le lauréat adresse un compte rendu chaque mois sur l’avancement de son projet et
+              commence, après 2 ans, par verser 15 % à nos organisations sociales.
             </li>
             <li>
-              <strong className="font-bold text-ink-900">Garantie de 30 % sur votre compte.</strong> Le
-              porteur dépose, avant le virement, 30 % du montant sollicité sur un compte ouvert à son
-              nom, dans une banque agréée de son choix. Cette somme n’est pas versée à la plateforme : elle
-              reste la sienne. Seule la preuve du dépôt est transmise.
+              <strong className="font-bold text-ink-900">Frais de dépôt de 120 €.</strong>{' '}
+              À l’issue des 10 questions sans chronomètre, un e-mail récapitulatif est envoyé et le
+              candidat transmet la preuve de règlement des frais de dépôt de 120 € avant le
+              virement.
             </li>
           </ol>
         </Section>
@@ -209,7 +207,7 @@ export function About() {
         </Section>
 
         <Section id="faq" title="Questions fréquentes">
-          <dl className="divide-y divide-ink-100 rounded-2xl border border-ink-200/80">
+          <dl className="divide-y divide-ink-100 rounded-2xl bg-ink-50/70">
             {FAQ.map((item) => (
               <div key={item.q} className="p-5">
                 <dt className="font-bold tracking-[-0.01em] text-ink-900">{item.q}</dt>
@@ -228,6 +226,6 @@ export function About() {
           </p>
         </Section>
       </div>
-    </>
+    </div>
   )
 }

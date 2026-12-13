@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { isSupabaseConfigured, supabase } from './supabase'
 import type { DocumentKind, DocumentRow } from './database.types'
 
 /**
@@ -76,6 +76,15 @@ function uploadWithProgress(
   file: File,
   onProgress?: (ratio: number) => void,
 ): Promise<void> {
+  if (!isSupabaseConfigured) {
+    const mockStorage = supabase.storage as unknown as {
+      registerMockFile?: (filePath: string, uploaded: File) => void
+    }
+    mockStorage.registerMockFile?.(path, file)
+    onProgress?.(1)
+    return Promise.resolve()
+  }
+
   return supabase.auth.getSession().then(({ data }) => {
     const token = data.session?.access_token
     if (!token) {

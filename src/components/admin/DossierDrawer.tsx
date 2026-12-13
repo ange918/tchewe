@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CheckIcon, CloseIcon } from '../ui/icons'
+import { CheckIcon, CloseIcon, MailIcon } from '../ui/icons'
+import { Link } from 'react-router-dom'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Textarea } from '../ui/Field'
 import { DocumentTabs, DocumentViewer } from './DocumentViewer'
 import { formatDate, formatEuro } from '../../lib/utils'
-import { GUARANTEE_RATE, STATUS_LABELS } from '../../store/application'
+import { usePaymentWorkflows } from '../../lib/paymentWorkflow'
+import { DEPOSIT_FEE_EUR, STATUS_LABELS } from '../../store/application'
 import type { AdminDossier } from '../../hooks/useDossiers'
 
 /** Fiche de révision : pièces jointes, résumé et décision d'instruction. */
@@ -35,6 +37,8 @@ export function DossierDrawer({
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  const { forDossier } = usePaymentWorkflows()
+  const workflow = forDossier(dossier.id)
   const projectDocuments = dossier.documents.filter((d) => d.kind === 'project')
   const identityDocuments = dossier.documents.filter((d) => d.kind === 'identity')
   const file = projectDocuments.find((item) => item.id === activeDoc)
@@ -97,7 +101,7 @@ export function DossierDrawer({
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: 'Montant', value: formatEuro(dossier.amount ?? 0) },
-              { label: 'Garantie sur son compte', value: formatEuro(Math.round((dossier.amount ?? 0) * GUARANTEE_RATE)) },
+              { label: 'Frais de dépôt', value: formatEuro(DEPOSIT_FEE_EUR) },
               { label: 'Durée', value: `${dossier.duration_months} mois` },
               { label: 'Déposé le', value: dossier.submitted_at ? formatDate(dossier.submitted_at) : '—' },
             ].map((item) => (
@@ -126,11 +130,42 @@ export function DossierDrawer({
                 {dossier.phases.map((phase) => (
                   <li key={phase.phase}>
                     <Badge tone="success">
-                      Phase {phase.phase} — {phase.score}/{phase.total}
+                      Évaluation — {phase.score}/{phase.total}
                     </Badge>
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {workflow && (
+            <section className="rounded-2xl bg-brand-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <MailIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+                  <div>
+                    <h3 className="text-sm font-extrabold text-ink-900">
+                      {workflow.status === 'awaiting_admin_coords'
+                        ? 'Conditions acceptées — Coordonnées demandées'
+                        : 'Coordonnées de paiement transmises'}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-ink-600">
+                      {workflow.status === 'awaiting_admin_coords'
+                        ? 'Ce porteur attend vos coordonnées bancaires pour régler les 120 €.'
+                        : `IBAN envoyé : ${workflow.coordinates?.iban ?? '—'}`}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to="/admin/paiements"
+                  onClick={onClose}
+                  className="inline-flex h-9 items-center rounded-full bg-ink-900 px-4 text-xs font-extrabold whitespace-nowrap text-matcha-300 transition hover:bg-ink-800"
+                >
+                  {workflow.status === 'awaiting_admin_coords'
+                    ? 'Saisir les coordonnées'
+                    : 'Voir / modifier'}
+                </Link>
+              </div>
             </section>
           )}
 
@@ -142,9 +177,9 @@ export function DossierDrawer({
               <ul className="mt-2 space-y-1.5">
                 {[
                   { label: 'Majorité (18 ans ou plus)', ok: dossier.eligibility.is_adult },
-                  { label: 'Reversement de 30 % des revenus aux orphelins', ok: dossier.eligibility.revenue_share },
-                  { label: 'Détermination à mener le projet à bien', ok: dossier.eligibility.determined },
-                  { label: 'Peut déposer 30 % sur un compte à son nom', ok: dossier.eligibility.guarantee_ready },
+                  { label: 'Résidence dans l’espace UE', ok: dossier.eligibility.determined },
+                  { label: 'Compte rendu mensuel et 15 % après 2 ans aux organisations sociales', ok: dossier.eligibility.revenue_share },
+                  { label: 'Frais de dépôt de 120 € acceptés', ok: dossier.eligibility.guarantee_ready },
                 ].map((item) => (
                   <li key={item.label} className="flex items-center gap-2.5 text-sm text-ink-700">
                     {item.ok ? (

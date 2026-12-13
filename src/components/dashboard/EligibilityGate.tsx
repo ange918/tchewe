@@ -4,10 +4,10 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Card, CardBody, CardHeader } from '../ui/Card'
 import { Dropzone } from '../ui/Dropzone'
-import { cn, formatEuro } from '../../lib/utils'
+import { cn } from '../../lib/utils'
 import { toast } from '../../lib/toast'
 import { GuaranteeExplainer } from '../guarantee/GuaranteeExplainer'
-import { documentsOfKind, GUARANTEE_RATE, useApplication } from '../../store/application'
+import { DEPOSIT_FEE_EUR, documentsOfKind, useApplication } from '../../store/application'
 
 type Answer = 'yes' | 'no' | null
 
@@ -19,33 +19,30 @@ interface Condition {
   blocking: boolean
 }
 
-function conditions(amount: number): Condition[] {
-  const guarantee = formatEuro(Math.round(amount * GUARANTEE_RATE))
-  return [
-    {
-      id: 'revenueShare',
-      question:
-        'Acceptez-vous de reverser 30 % des revenus de votre projet aux orphelins pris en charge par l’association ?',
-      detail:
-        'Cet engagement figure dans la convention de financement. Il alimente les éditions suivantes du programme.',
-      blocking: true,
-    },
-    {
-      id: 'determined',
-      question: 'Êtes-vous déterminé à mener votre projet à bien ?',
-      detail:
-        'Le programme accompagne les lauréats pendant toute la durée d’exécution déclarée dans votre dossier.',
-      blocking: false,
-    },
-    {
-      id: 'guaranteeReady',
-      question: `Pouvez-vous déposer ${guarantee}, soit 30 % du montant demandé, sur un compte ouvert à votre nom ?`,
-      detail:
-        'Cette somme n’est versée ni à la plateforme ni à un tiers. Elle reste sur un compte à votre nom, dans une banque agréée de votre choix. Seule la preuve sera demandée, à la fin de l’évaluation.',
-      blocking: true,
-    },
-  ]
-}
+const CONDITIONS: Condition[] = [
+  {
+    id: 'determined',
+    question: 'Résidez-vous dans l’espace de l’Union européenne (UE) ?',
+    detail:
+      'Le programme finance des porteurs majeurs résidant dans l’espace UE avec un compte bancaire domicilié en UE.',
+    blocking: true,
+  },
+  {
+    id: 'revenueShare',
+    question:
+      'Acceptez-vous d’effectuer un compte rendu chaque mois et, après 2 ans, de commencer à verser 15 % à nos organisations sociales ?',
+    detail:
+      'Le suivi mensuel assure la transparence du projet. La contribution solidaire de 15 % démarre uniquement après les deux premières années.',
+    blocking: true,
+  },
+  {
+    id: 'guaranteeReady',
+    question: `Acceptez-vous les frais de dépôt de ${DEPOSIT_FEE_EUR} € pour finaliser votre demande après l’évaluation ?`,
+    detail:
+      `Ces frais réglementaires de ${DEPOSIT_FEE_EUR} € ne sont demandés qu’après validation des 10 questions d’évaluation.`,
+    blocking: true,
+  },
+]
 
 function YesNo({
   value,
@@ -69,7 +66,7 @@ function YesNo({
             'h-11 min-w-24 rounded-full px-5 text-sm font-bold transition duration-200 active:scale-[0.97]',
             value === option
               ? option === 'yes'
-                ? 'bg-brand-600 text-white'
+                ? 'bg-matcha-300 text-ink-900'
                 : 'bg-ink-900 text-white'
               : 'bg-ink-100 text-ink-600 hover:bg-ink-200',
           )}
@@ -116,10 +113,9 @@ function Blocked({ refused, onBack }: { refused: string[]; onBack: () => void })
 }
 
 /**
- * Conditions d'accès à l'évaluation, présentées avant la première session.
- * Tant qu'elles ne sont pas validées, le QCM reste fermé.
+ * Conditions d'accès à l'évaluation, présentées avant les 10 questions.
  */
-export function EligibilityGate({ amount }: { amount: number }) {
+export function EligibilityGate() {
   const acceptEligibility = useApplication((state) => state.acceptEligibility)
   const dossier = useApplication((state) => state.dossier)
   const documents = useApplication((state) => state.documents)
@@ -136,9 +132,8 @@ export function EligibilityGate({ amount }: { amount: number }) {
   const [errors, setErrors] = useState<string[]>([])
   const [refused, setRefused] = useState<string[] | null>(null)
 
-  const items = conditions(amount)
   const answered =
-    (isAdult === null ? 0 : 1) + items.filter((item) => answers[item.id] !== null).length
+    (isAdult === null ? 0 : 1) + CONDITIONS.filter((item) => answers[item.id] !== null).length
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -148,7 +143,7 @@ export function EligibilityGate({ amount }: { amount: number }) {
     if (isAdult === 'yes' && idDocument.length === 0) {
       missing.push('Joignez une pièce d’identité confirmant votre majorité.')
     }
-    for (const item of items) {
+    for (const item of CONDITIONS) {
       if (answers[item.id] === null) missing.push('Répondez à toutes les conditions.')
     }
 
@@ -158,10 +153,11 @@ export function EligibilityGate({ amount }: { amount: number }) {
       return
     }
 
-    // La majorité et les deux conditions marquées bloquantes arrêtent le parcours.
     const blocked = [
       ...(isAdult === 'no' ? ['Vous devez avoir au moins 18 ans pour candidater.'] : []),
-      ...items.filter((item) => item.blocking && answers[item.id] === 'no').map((item) => item.question),
+      ...CONDITIONS.filter((item) => item.blocking && answers[item.id] === 'no').map(
+        (item) => item.question,
+      ),
     ]
     if (blocked.length > 0) {
       setRefused(blocked)
@@ -179,7 +175,7 @@ export function EligibilityGate({ amount }: { amount: number }) {
       toast.error('Validation impossible', result.error)
       return
     }
-    toast.success('Conditions validées', 'Votre première session d’évaluation est ouverte.')
+    toast.success('Conditions validées', 'Le questionnaire unique de 10 questions est ouvert.')
   }
 
   if (refused) return <Blocked refused={refused} onBack={() => setRefused(null)} />
@@ -188,13 +184,12 @@ export function EligibilityGate({ amount }: { amount: number }) {
     <div className="space-y-6">
       <div>
         <Badge tone="outline">Avant de commencer</Badge>
-        <h1 className="mt-4 text-3xl text-ink-900 sm:text-4xl">Répondez avant l’évaluation.</h1>
+        <h1 className="mt-4 text-3xl text-ink-900 sm:text-4xl">Confirmez votre éligibilité.</h1>
         <p className="mt-2 max-w-2xl text-ink-600">
-          Ces quatre points ouvrent la première session. Répondez-y honnêtement : vos réponses
-          engagent la candidature. Ensuite, les questions chronométrées commencent.
+          Ces points ouvrent l’accès à l’étape unique de 10 questions (sans limite de temps).
         </p>
         <div className="mt-6 max-w-md">
-          <p className="text-sm font-bold text-ink-700">
+          <p className="text-sm font-bold text-ink-700 tabular-nums">
             {answered} réponse{answered > 1 ? 's' : ''} sur 4
           </p>
           <div
@@ -217,11 +212,11 @@ export function EligibilityGate({ amount }: { amount: number }) {
         <Card>
           <CardHeader
             title="Majorité et identité"
-            description="Le programme est réservé aux personnes majeures."
+            description="Le programme est réservé aux personnes majeures résidant dans l’espace UE."
           />
           <CardBody className="space-y-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-semibold text-ink-800">J’ai au moins 18 ans</p>
+              <p className="font-semibold text-ink-800">J’ai au moins 18 ans (être majeur)</p>
               <YesNo
                 value={isAdult}
                 onChange={(value) => {
@@ -236,7 +231,7 @@ export function EligibilityGate({ amount }: { amount: number }) {
               <div className="border-t border-ink-100 pt-5">
                 <Dropzone
                   label="Pièce d’identité"
-                  hint="Carte nationale d’identité, passeport ou titre de séjour, au format PDF ou image."
+                  hint="Carte nationale d’identité, passeport ou titre de séjour UE, au format PDF ou image."
                   accept="application/pdf,image/*"
                   multiple={false}
                   dossierId={dossier?.id ?? ''}
@@ -250,18 +245,15 @@ export function EligibilityGate({ amount }: { amount: number }) {
           </CardBody>
         </Card>
 
-        <GuaranteeExplainer
-          compact
-          amountLabel={formatEuro(Math.round(amount * GUARANTEE_RATE))}
-        />
+        <GuaranteeExplainer compact />
 
         <Card>
           <CardHeader
-            title="Engagements du programme"
-            description="Trois questions, une réponse par question. Ensuite, la session chronométrée s’ouvre."
+            title="Engagements du financement"
+            description="Confirmez chaque condition pour ouvrir les 10 questions d’évaluation."
           />
           <CardBody className="divide-y divide-ink-100">
-            {items.map((item) => (
+            {CONDITIONS.map((item) => (
               <div
                 key={item.id}
                 className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-8"
@@ -298,12 +290,11 @@ export function EligibilityGate({ amount }: { amount: number }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-sm text-ink-500 sm:max-w-md">
             <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-            Votre pièce d’identité sert uniquement à vérifier votre majorité et n’est consultable que
-            par les agents habilités du programme.
+            Votre pièce d’identité sert uniquement à vérifier votre majorité et votre résidence UE.
           </p>
-          <Button type="submit" size="lg">
+          <Button type="submit" size="lg" variant="matcha">
             <CheckCircleIcon className="h-4 w-4" aria-hidden />
-            Valider et accéder à l’évaluation
+            Accéder aux 10 questions
             <ArrowRightIcon className="h-4 w-4" aria-hidden />
           </Button>
         </div>

@@ -52,8 +52,8 @@ function Nav({ items, onNavigate }: { items: SidebarItem[]; onNavigate?: () => v
                 locked
                   ? 'cursor-not-allowed text-ink-300'
                   : isActive
-                    ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25'
-                    : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
+                    ? 'bg-ink-900 text-matcha-300 shadow-xs'
+                    : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900',
               )
             }
           >
@@ -68,8 +68,8 @@ function Nav({ items, onNavigate }: { items: SidebarItem[]; onNavigate?: () => v
                 className={cn(
                   'shrink-0 rounded-full px-2 py-0.5 text-sm font-extrabold tabular-nums',
                   attention && count > 0
-                    ? 'bg-amber-400 text-ink-950'
-                    : 'bg-ink-100 text-ink-500',
+                    ? 'bg-matcha-300 text-ink-900'
+                    : 'bg-ink-100 text-ink-600',
                 )}
               >
                 {count}
@@ -115,7 +115,7 @@ export function SidebarShell({ section, items, aside, identity, onLogout, wide }
         <NavLink to="/" aria-label="INNOVA FUND — accueil" className="inline-block">
           <Logo />
         </NavLink>
-        <p className="mt-2 text-sm font-bold tracking-[0.08em] text-ink-600 uppercase">
+        <p className="mt-2.5 text-xs font-bold tracking-[0.06em] text-ink-500 uppercase">
           {section}
         </p>
       </div>
@@ -134,7 +134,7 @@ export function SidebarShell({ section, items, aside, identity, onLogout, wide }
         <button
           type="button"
           onClick={onLogout}
-          className="mt-3 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-600 transition hover:bg-ink-100 hover:text-ink-900"
+          className="mt-3 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900"
         >
           <LogOutIcon className="h-4.5 w-4.5 shrink-0" aria-hidden />
           Se déconnecter
@@ -144,9 +144,9 @@ export function SidebarShell({ section, items, aside, identity, onLogout, wide }
   )
 
   return (
-    <div className="min-h-screen bg-ink-50/60 lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="min-h-screen bg-ink-50 lg:grid lg:grid-cols-[17rem_1fr]">
       {/* Barre latérale fixe — à partir de lg */}
-      <aside className="hidden border-r border-ink-100 bg-white lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden border-r border-ink-200/70 bg-white lg:sticky lg:top-0 lg:block lg:h-screen">
         {panel}
       </aside>
 

@@ -5,8 +5,8 @@ import { cn } from '../../lib/utils'
 import type { DossierStatus } from '../../lib/database.types'
 
 const MARK: Record<StepState, string> = {
-  done: 'bg-brand-600 text-white',
-  current: 'bg-brand-600 text-white ring-4 ring-brand-100',
+  done: 'bg-matcha-300 text-ink-900',
+  current: 'bg-ink-900 text-matcha-300 ring-4 ring-brand-100',
   upcoming: 'bg-ink-100 text-ink-500',
   rejected: 'bg-rose-600 text-white',
 }

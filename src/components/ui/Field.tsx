@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils'
 
 const control =
   'w-full rounded-button border border-ink-200 bg-white px-3.5 py-2.5 text-[0.95rem] text-ink-900 ' +
-  'placeholder:text-ink-400 transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 ' +
+  'placeholder:text-ink-400 transition focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15 ' +
   'focus:outline-none disabled:bg-ink-50 disabled:text-ink-400'
 
 function Shell({

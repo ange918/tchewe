@@ -30,6 +30,7 @@ export {
   BiLoaderAlt as LoaderIcon,
   BiLock as LockIcon,
   BiLogOut as LogOutIcon,
+  BiEnvelope as MailIcon,
   BiMenu as MenuIcon,
   BiMoney as MoneyIcon,
   BiPaperclip as PaperclipIcon,
